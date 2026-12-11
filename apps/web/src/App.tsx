@@ -17,6 +17,8 @@ export default function App() {
 }
 export function PathwiseShell({ p }: { p: Pathwise }) {
   const heading = useRef<HTMLHeadingElement>(null), [menuOpen, setMenuOpen] = useState(false)
+  const [demoStorage, setDemoStorage] = useState(false)
+  useEffect(() => { fetch('/api/health').then(r => r.json()).then(h => setDemoStorage(h?.storageMode === 'ephemeral-demo')).catch(() => {}) }, [])
   function navigate(step: number) { setMenuOpen(false); p.go(step) }
   useEffect(() => { if (p.step !== -1) heading.current?.focus() }, [p.step])
   const home = p.step === -1
@@ -39,6 +41,7 @@ export function PathwiseShell({ p }: { p: Pathwise }) {
     </header>
     <main id="main-content" tabIndex={-1}>
       {!home && <div className="page-intro journey-intro"><span className="eyebrow">{p.step === 0 ? 'YOUR LEARNING BLUEPRINT' : p.step === 2 ? 'CURATED STUDY ROADMAP' : p.step === 4 ? 'EXPLORE YOUR MATERIALS' : 'YOUR PURCHASES & WALLET'}</span><h1 ref={heading} tabIndex={-1}>{title}</h1>{p.step === 2 && <p>Build your skills, one intentional step at a time. {p.activePlan?.timelineWeeks || 12}-week suggested study plan.</p>}</div>}
+      {demoStorage && <div className="notice" role="status"><p>Demo deployment: payments run in simulation, and saved data may reset if the server restarts.</p></div>}
       {p.connectionError && <div className="notice error" role="alert"><p>{p.connectionError}</p><button className="text-button" disabled={p.busy} onClick={() => void p.act(p.refresh, 'Status refreshed.')}>Retry status</button></div>}
       {p.notice && <div className={`notice ${p.error ? 'error' : ''}`} role={p.error ? 'alert' : 'status'}>{p.notice}{!p.token && p.error && <button onClick={() => window.location.reload()}>Reconnect</button>}</div>}
       {p.building ? <section className="roadmap-loading" role="status" aria-live="polite"><img className="pathwise-logo loading-logo" src="/pathwise-logo.png" alt="Pathwise" width="1536" height="1024" /><h2>Building your roadmap</h2><p>Comparing resources with your skills and budget.</p><span className="loading-line" /></section> : <>

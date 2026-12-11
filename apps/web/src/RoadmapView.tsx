@@ -37,7 +37,7 @@ export function RoadmapView({ p }: { p: Pathwise }) {
         <div><dt>Available prep budget</dt><dd>{xlm(p.metrics.remaining)} test XLM</dd></div>
         <div><dt>Protected exam reserve</dt><dd>{xlm(p.metrics.reserve)} test XLM</dd></div>
         <div><dt>Maximum per resource</dt><dd>{xlm(p.grant?.perPurchaseLimitStroops || plan.limitStroops)} test XLM</dd></div>
-        <div><dt>Separate Velo service fee</dt><dd>{p.setup?.velo.amount ? `${p.setup.velo.amount} test XLM` : 'Not available yet'}</dd></div>
+        {!p.demo && <div><dt>Separate Velo service fee</dt><dd>{p.setup?.velo.amount ? `${p.setup.velo.amount} test XLM` : 'Not available yet'}</dd></div>}
       </dl><p className="fine-print">The prep budget excludes your reserve, pending commitments and settled spending. The service fee is additional; it does not fund learning resources. Testnet only. Demo prices, no real course or exam orders.</p>
         {!checkout.available && <p className="notice" role="status">{checkout.reason}</p>}
         {!p.compared && <p>Refresh resource recommendations before reviewing a purchase.</p>}

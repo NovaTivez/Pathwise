@@ -40,7 +40,7 @@ function webhookRejectCode(error: unknown, matched: boolean | null) {
   if (matched === false || message === 'Signature mismatch') return 'signature/mismatch'
   return 'verification/failed'
 }
-export function createApp(databasePath: string, webOrigin = 'http://localhost:5173', dependencies: { config?: ReturnType<typeof paymentConfig>; velo?: VeloPort; noir?: NoirPort; verifyVeloLedger?: VeloLedgerVerifier } = {}, hosting: { production?: boolean; frontendDir?: string; workerStatus?: () => { running: boolean; lastCompletedAt: number; inFlight: boolean } } = {}) {
+export function createApp(databasePath: string, webOrigin = 'http://localhost:5173', dependencies: { config?: ReturnType<typeof paymentConfig>; velo?: VeloPort; noir?: NoirPort; verifyVeloLedger?: VeloLedgerVerifier } = {}, hosting: { production?: boolean; ephemeralDemo?: boolean; frontendDir?: string; workerStatus?: () => { running: boolean; lastCompletedAt: number; inFlight: boolean } } = {}) {
   const db = openDatabase(databasePath)
   const app = express()
   const config = dependencies.config || paymentConfig()
@@ -85,7 +85,7 @@ export function createApp(databasePath: string, webOrigin = 'http://localhost:51
     db.prepare('SELECT 1').get()
     const worker = hosting.workerStatus?.()
     const ready = !worker || (worker.running && Date.now() - worker.lastCompletedAt < 120000)
-    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'degraded', storage: 'sqlite', payments: config.paymentsEnabled ? 'testnet-experiments-only' : 'paused', worker: worker ? { running: worker.running, inFlight: worker.inFlight } : undefined, noirConfigured: config.noirProblems.length === 0, veloConfigured: config.veloProblems.length === 0 })
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'degraded', storage: 'sqlite', storageMode: hosting.ephemeralDemo ? 'ephemeral-demo' : 'durable', payments: config.paymentsEnabled ? 'testnet-experiments-only' : 'paused', worker: worker ? { running: worker.running, inFlight: worker.inFlight } : undefined, noirConfigured: config.noirProblems.length === 0, veloConfigured: config.veloProblems.length === 0 })
   })
   app.post('/api/session', (req, res) => {
     const token = req.get('authorization')?.replace(/^Bearer /, '') || ''
@@ -124,7 +124,7 @@ export function createApp(databasePath: string, webOrigin = 'http://localhost:51
     res.json(decode(row))
   })
   app.get('/api/setup', (_req, res) => res.json({
-    mode: 'stellar-testnet-experiment', node: process.versions.node,
+    mode: 'stellar-testnet-experiment', demo: Boolean(hosting.ephemeralDemo), node: process.versions.node,
     noir: { version: '0.3.0', contracts: config.network.contracts, approvalReference: config.approvalReference, ready: config.paymentsEnabled && config.noirProblems.length === 0, blockers: [...config.noirProblems, ...(!config.paymentsEnabled ? ['Live Testnet writes are paused by the operator.'] : [])], agent: config.agent?.publicKey || null, merchant: config.merchant?.publicKey || null, asset: config.asset },
     velo: { version: '0.1.0-alpha.4', ready: config.paymentsEnabled && config.veloProblems.length === 0, blockers: [...config.veloProblems, ...(!config.paymentsEnabled ? ['New checkouts are paused by the operator.'] : [])], amount: config.velo.amount, asset: config.velo.asset },
     wallet: db.prepare('SELECT owner FROM wallet_bindings WHERE session_hash=?').get(res.locals.sessionHash) || null,

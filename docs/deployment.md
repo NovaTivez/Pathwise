@@ -24,6 +24,22 @@ The prepared runtime is Node 24.22.2, compatible with installed Noir SDK 0.3.0. 
 
 All environments now default PAYMENTS_ENABLED=false; actual Testnet writes require an explicit opt-in. This keeps simulation usable and rejects new real Testnet checkout/owner/agent writes. When valid payment configuration is present, already-submitted transactions can still be reconciled while paused; no timeout is treated as permission to resubmit. Graceful shutdown stops scheduling work and drains up to 20 seconds, then preserves commitments/hashes for startup recovery. Render may kill the process at its own deadline; this cannot erase the persistent ledger.
 
+## 0. Free 48-hour Render demo (simulation only)
+
+render.yaml now targets Render's **Free** plan with `STORAGE_KIND=ephemeral-demo`. Use it for a short public demo, not for real Testnet payments.
+
+- **What works:** goal setup, roadmap building and the simulated agent with simulated orders. A banner tells visitors this is a demo deployment.
+- **What is refused:** `PAYMENTS_ENABLED=true`. Startup stops if live payments are enabled on ephemeral storage, so no real ledger can be lost.
+- **Limits:** Render Free has no persistent disk. Data resets on any restart, redeploy or spin-down. The instance sleeps after 15 idle minutes. `/api/health` reports `storageMode: "ephemeral-demo"`.
+
+Steps:
+
+1. Push the branch that contains this render.yaml to GitHub.
+2. Render dashboard: **New → Blueprint**, pick the repository and branch, and confirm the plan shows **Free**. Create it. Do not add Noir or Velo keys.
+3. Wait for **Live**, open the `onrender.com` URL and run `npm run verify:public -- https://YOUR_ACTUAL_HOST --exercise-simulation`.
+4. Keep it awake: point a free uptime monitor (UptimeRobot, cron-job.org) at `https://YOUR_ACTUAL_HOST/api/health` every 10 minutes. Auto-deploy is off, so pushes during the demo do not wipe data.
+5. After 48 hours, delete or suspend the Render service and delete the uptime monitor.
+
 ## 1. Create a free GitHub repository
 
 Do this only after reviewing the secret audit. Never upload .env, .env.production, database/backups, signed XDR, or screenshots showing credentials.
@@ -36,7 +52,7 @@ Do this only after reviewing the secret audit. Never upload .env, .env.productio
 6. In PowerShell:
 
 ```powershell
-cd C:\Users\Hannah\Documents\Pathwise
+cd <path-to-your-Pathwise-checkout>
 npm.cmd run build
 npm.cmd run typecheck
 npm.cmd test

@@ -1,5 +1,5 @@
 export const onboardingStages = ['Career', 'Skills', 'Timeline', 'Budget']
-export const defaultDraft = { career: 'cloud', timelineWeeks: 12, goal: 'AWS Certified Cloud Practitioner', skills: [] as string[], formats: ['course'], budget: '30', limit: '10', reserve: '10' }
+export const defaultDraft = { career: 'cloud', timelineWeeks: 12, goal: 'AWS Certified Cloud Practitioner', skills: [] as string[], formats: ['course', 'lab', 'practice'], budget: '30', limit: '10', reserve: '10' }
 export function validatedDraft(value: unknown): typeof defaultDraft {
   if (!value || typeof value !== 'object') return defaultDraft
   const draft = value as Record<string, unknown>

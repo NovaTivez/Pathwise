@@ -23,7 +23,9 @@ export function runtimeConfig(env: NodeJS.ProcessEnv = process.env, version = pr
     if (!persistentDir || !isAbsolute(persistentDir) || !isAbsolute(databasePath)) throw new ConfigurationError('Production requires absolute PERSISTENT_DATA_DIR and DATABASE_PATH on durable storage.')
     const inside = relative(resolve(persistentDir), resolve(databasePath))
     if (!inside || inside === '..' || inside.startsWith('..' + sep) || isAbsolute(inside)) throw new ConfigurationError('DATABASE_PATH must be a file below PERSISTENT_DATA_DIR, never an ephemeral fallback.')
-    if (!['render-disk', 'docker-volume'].includes(env.STORAGE_KIND || '')) throw new ConfigurationError('Set STORAGE_KIND=render-disk or docker-volume after attaching that persistent storage.')
+    if (!['render-disk', 'docker-volume', 'ephemeral-demo'].includes(env.STORAGE_KIND || '')) throw new ConfigurationError('Set STORAGE_KIND=render-disk or docker-volume after attaching that persistent storage (or ephemeral-demo for a simulation-only demo).')
+    // ephemeral-demo keeps SQLite on a disposable filesystem. It is refused whenever live payments are enabled, so no real ledger can be lost.
+    if (env.STORAGE_KIND === 'ephemeral-demo' && paymentsEnabled) throw new ConfigurationError('STORAGE_KIND=ephemeral-demo is simulation-only. Live Testnet payments need durable storage; set PAYMENTS_ENABLED=false.')
     if (env.AGENT_INSTANCES !== '1') throw new ConfigurationError('AGENT_INSTANCES must be 1. This SQLite deployment supports one server/worker instance.')
     if (env.TRUST_PROXY_HOPS && env.TRUST_PROXY_HOPS !== '1') throw new ConfigurationError('This deployment supports exactly one trusted ingress proxy hop.')
     const config = paymentConfig({ ...env, PAYMENTS_ENABLED: 'true' })
@@ -33,7 +35,8 @@ export function runtimeConfig(env: NodeJS.ProcessEnv = process.env, version = pr
     }
     if (Object.keys(env).some(k => k.startsWith('VITE_') && /(SECRET|TOKEN|KEY|PASSWORD)/i.test(k) && env[k])) throw new ConfigurationError('Do not place credentials in VITE_* variables.')
   }
-  return { production, port, host: production ? '0.0.0.0' : '127.0.0.1', origin, databasePath, persistentDir, paymentsEnabled }
+  const ephemeralDemo = production && env.STORAGE_KIND === 'ephemeral-demo'
+  return { production, port, host: production ? '0.0.0.0' : '127.0.0.1', origin, databasePath, persistentDir, paymentsEnabled, ephemeralDemo }
 }
 
 // A configured path is not proof of persistence. On Linux, require an actual disk/volume mount.

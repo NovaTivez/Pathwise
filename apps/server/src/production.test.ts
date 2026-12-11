@@ -18,6 +18,10 @@ test('production refuses missing HTTPS origin, ephemeral database config, multip
   assert.equal(runtimeConfig(valid, '24.22.2').paymentsEnabled, false)
   for (const patch of [{ PUBLIC_URL: '' }, { PUBLIC_URL: 'http://pathwise.example.org' }, { PUBLIC_URL: 'https://x.example.org/path' }, { PUBLIC_URL: 'https://user:secret@x.example.org' }, { WEB_ORIGIN: '*' }, { DATABASE_PATH: 'data/pathwise.sqlite' }, { DATABASE_PATH: join(tmpdir(), 'outside.sqlite') }, { STORAGE_KIND: 'ephemeral' }, { AGENT_INSTANCES: '2' }, { PAYMENTS_ENABLED: 'yes' }, { PAYMENTS_ENABLED: 'true' }, { VITE_API_KEY: 'do-not-expose' }]) assert.throws(() => runtimeConfig({ ...valid, ...patch }, '24.22.2'))
   assert.throws(() => runtimeConfig(valid, '24.14.1'))
+  const demo = { ...valid, STORAGE_KIND: 'ephemeral-demo' }
+  assert.equal(runtimeConfig(demo, '24.22.2').ephemeralDemo, true, 'simulation-only demo storage is allowed with payments off')
+  assert.equal(runtimeConfig(valid, '24.22.2').ephemeralDemo, false)
+  assert.throws(() => runtimeConfig({ ...demo, PAYMENTS_ENABLED: 'true' }, '24.22.2'), /simulation-only/, 'live payments are refused on ephemeral demo storage')
   assert.equal(runtimeConfig({ ...valid, PUBLIC_URL: '', RENDER_EXTERNAL_URL: 'https://pathwise.onrender.com' }, '24.22.2').origin, 'https://pathwise.onrender.com')
   const unmounted = mkdtempSync(join(tmpdir(), 'pathwise-unmounted-'))
   try { assert.throws(() => assertDurableMount(unmounted), 'a plain existing directory is not a persistent volume') } finally { rmSync(unmounted, { recursive: true, force: true }) }

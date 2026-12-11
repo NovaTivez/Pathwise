@@ -12,6 +12,7 @@ export function prepBudgetCalculation(budget: string, reserve: string) {
 export function checkoutReadiness(setup: Setup | null, previewOnly: boolean, statusUnavailable = false) {
   if (previewOnly) return { available: false, reason: 'Planning preview: purchases are not supported for this career yet. You can still use the learning milestones and free resources.' }
   if (statusUnavailable || !setup) return { available: false, reason: 'Checkout status is unavailable. Your roadmap is still available; retry status before setting up payments.' }
+  if (setup.demo) return { available: true, reason: '' }
   if (!setup.velo.ready || !setup.noir.ready) return { available: false, reason: 'Testnet checkout is currently unavailable or paused. Keep planning without connecting a wallet or paying a fee.' }
   return { available: true, reason: '' }
 }
